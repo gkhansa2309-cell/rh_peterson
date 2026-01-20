@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RH Peterson - AI Agentic Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            background-color: #ffffff;
+            padding: 20px 40px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-text {
+            color: #333;
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .logo-accent {
+            color: #d4a574;
+        }
+
+        .tagline {
+            color: #333;
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .live-indicator {
+            width: 8px;
+            height: 8px;
+            background-color: #22c55e;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 1200px;
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .chat-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .chat-header h1 {
+            color: #333;
+            font-size: 36px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .chat-widget-container {
+            min-height: 500px;
+            background: #fafafa;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+        }
+
+        /* Footer */
+        footer {
+            background-color: #ffffff;
+            color: #666;
+            text-align: center;
+            padding: 20px;
+            font-size: 14px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        footer a {
+            color: #d4a574;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        footer a:hover {
+            color: #e6b886;
+        }
+
+        /* Custom Chat Styles */
+        :root {
+            --chat-primary-color: #d4a574;
+            --chat-secondary-color: #ffffff;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .chat-container {
+                padding: 20px;
+            }
+
+            .chat-header h1 {
+                font-size: 28px;
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(212, 165, 116, 0.3);
+            border-radius: 50%;
+            border-top-color: #d4a574;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Custom Chatbox */
+        .custom-chatbox {
+            display: flex;
+            flex-direction: column;
+            height: 600px;
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #e0e0e0;
+            overflow: hidden;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f5f5f5;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #d4a574;
+            border-radius: 4px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #c49563;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .user .message-avatar {
+            background: #d4a574;
+            color: white;
+        }
+
+        .assistant .message-avatar {
+            background: #e8e8e8;
+            color: #666;
+        }
+
+        .message-content {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.6;
+            max-width: 80%;
+        }
+
+        .message-content strong {
+            font-weight: 700;
+            color: inherit;
+        }
+
+        .message-content ul,
+        .message-content ol {
+            margin: 10px 0;
+            padding-left: 25px;
+        }
+
+        .message-content li {
+            margin: 5px 0;
+            line-height: 1.5;
+        }
+
+        .message-content p {
+            margin: 8px 0;
+        }
+
+        .user .message-content {
+            background: #d4a574;
+            color: white;
+            margin-left: auto;
+        }
+
+        .assistant .message-content {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .message-timestamp {
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+            text-align: right;
+        }
+
+        .user .message-timestamp {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .assistant .message-timestamp {
+            color: #666;
+        }
+
+        /* Source Links */
+        .source-links {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #ddd;
+        }
+
+        .source-links-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 6px;
+        }
+
+        .source-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            margin: 4px 4px 4px 0;
+            background: #fff;
+            border: 1px solid #d4a574;
+            border-radius: 6px;
+            color: #d4a574;
+            text-decoration: none;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .source-link:hover {
+            background: #d4a574;
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(212, 165, 116, 0.3);
+        }
+
+        .source-link svg {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+        }
+
+        .copy-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            margin-left: 4px;
+            background: #f0f0f0;
+            border: 1px solid #d0d0d0;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .copy-button:hover {
+            background: #e0e0e0;
+            border-color: #d4a574;
+        }
+
+        .copy-button svg {
+            width: 14px;
+            height: 14px;
+            fill: #666;
+        }
+
+        .copy-button.copied {
+            background: #22c55e;
+            border-color: #22c55e;
+        }
+
+        .copy-button.copied svg {
+            fill: white;
+        }
+
+        /* Follow-up Questions */
+        .followup-questions {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #ddd;
+        }
+
+        .followup-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .followup-button {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 10px 14px;
+            margin: 6px 0;
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            color: #333;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .followup-button:hover {
+            background: #f8f8f8;
+            border-color: #d4a574;
+            transform: translateX(4px);
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+
+        .welcome-message-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .welcome-message p {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            background: #fafafa;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 10px;
+            max-width: 100%;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 1px solid #d0d0d0;
+            border-radius: 25px;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.3s ease;
+            background: white;
+            color: #333;
+        }
+
+        .chat-input:focus {
+            border-color: #d4a574;
+            box-shadow: 0 0 0 3px rgba(212, 165, 116, 0.1);
+        }
+
+        .chat-input::placeholder {
+            color: #999;
+        }
+
+        .send-button {
+            width: 45px;
+            height: 45px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #d4a574 0%, #c49563 100%);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .send-button:hover:not(:disabled) {
+            background: linear-gradient(135deg, #e6b886 0%, #d4a574 100%);
+            transform: scale(1.05);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .send-button svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 12px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #999;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.7;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <div>
+                    <div class="logo-text">
+                        RH <span class="logo-accent">PETERSON</span>
+                    </div>
+                    <div class="tagline">
+                        <span class="live-indicator"></span>
+                        AI Agentic Support Assistant
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+        <div class="chat-container">
+            <!-- Custom Chatbox -->
+            <div class="custom-chatbox">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="welcome-message">
+                        <div class="welcome-message-icon">💬</div>
+                        <p>Welcome to RH Peterson AI Agentic Assistant</p>
+                        <p style="margin-top: 10px; font-size: 13px;">Ask me anything about our fire products, installation, or troubleshooting</p>
+                    </div>
+                </div>
+                <div class="chat-input-container">
+                    <div class="chat-input-wrapper">
+                        <input 
+                            type="text" 
+                            id="chatInput" 
+                            class="chat-input" 
+                            placeholder="Type your question here..." 
+                            autocomplete="off"
+                        />
+                        <button id="sendButton" class="send-button" aria-label="Send message">
+                            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <p>&copy; 2025 RH Peterson Co.</p>
+    </footer>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const sendButton = document.getElementById('sendButton');
+        const webhookUrl = 'https://n8n.estdev.cloud/webhook-test/rhpetersondemo';
+
+        // Format timestamp
+        function formatTimestamp() {
+            const now = new Date();
+            let hours = now.getHours();
+            const minutes = now.getMinutes();
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12;
+            const minutesStr = minutes < 10 ? '0' + minutes : minutes;
+            return `${hours}:${minutesStr} ${ampm}`;
+        }
+
+        // Add message to chat with structured links and follow-ups
+        function addMessage(content, isUser = false, links = null, followUps = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'assistant'}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = isUser ? '👤' : '🤖';
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            
+            let contentHTML = '';
+            
+            if (isUser) {
+                // Simple user message
+                contentHTML = content;
+            } else {
+                // Parse assistant response with inline sources
+                contentHTML = parseAssistantMessage(content, links);
+            }
+            
+            // Add follow-up questions if available
+            if (followUps && followUps.length > 0 && !isUser) {
+                contentHTML += '<div class="followup-questions">';
+                contentHTML += '<div class="followup-title">💡 Suggested Questions:</div>';
+                followUps.forEach(question => {
+                    contentHTML += `
+                        <button class="followup-button" onclick="askFollowUp('${question.replace(/'/g, "\\'")}')">
+                            ${question}
+                        </button>
+                    `;
+                });
+                contentHTML += '</div>';
+            }
+            
+            contentHTML += `<div class="message-timestamp">${formatTimestamp()}</div>`;
+            messageContent.innerHTML = contentHTML;
+            
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(messageContent);
+            
+            // Remove welcome message if it exists
+            const welcomeMessage = chatMessages.querySelector('.welcome-message');
+            if (welcomeMessage) {
+                welcomeMessage.remove();
+            }
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Parse assistant message and insert source buttons inline
+        function parseAssistantMessage(content, links) {
+            let html = '';
+            
+            // Split content by source markers
+            const lines = content.split('\n');
+            let currentSection = '';
+            let inSourceBlock = false;
+            let sourcesBuffer = [];
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                
+                // Check if this is a source line
+                if (line.startsWith('[source -')) {
+                    if (!inSourceBlock) {
+                        // First source line - output accumulated content
+                        if (currentSection) {
+                            html += markdownToPlainText(currentSection);
+                            currentSection = '';
+                        }
+                        inSourceBlock = true;
+                        sourcesBuffer = [];
+                    }
+                    sourcesBuffer.push(line);
+                } else if (inSourceBlock && line === '') {
+                    // End of source block - render sources
+                    html += renderSourceButtons(sourcesBuffer, links);
+                    sourcesBuffer = [];
+                    inSourceBlock = false;
+                } else if (!inSourceBlock) {
+                    // Regular content line
+                    currentSection += (currentSection ? '\n' : '') + lines[i];
+                }
+            }
+            
+            // Output any remaining content
+            if (currentSection) {
+                html += markdownToPlainText(currentSection);
+            }
+            
+            // Output any remaining sources
+            if (sourcesBuffer.length > 0) {
+                html += renderSourceButtons(sourcesBuffer, links);
+            }
+            
+            return html;
+        }
+
+        // Render source buttons based on source text and links
+        function renderSourceButtons(sourcesBuffer, links) {
+            if (!sourcesBuffer.length) return '';
+            
+            let html = '<div class="source-links">';
+            html += '<div class="source-links-title">📎 Sources:</div>';
+            
+            sourcesBuffer.forEach(source => {
+                // Check if it's a Salesforce source
+                if (source.includes('Salesforce: Case')) {
+                    const caseMatch = source.match(/Case (\d+)/);
+                    if (caseMatch && links && links.salesforce) {
+                        const caseNumber = caseMatch[1];
+                        const link = links.salesforce.find(l => l.caseNumber === caseNumber);
+                        if (link) {
+                            html += `
+                                <div style="display: inline-flex; align-items: center;">
+                                    <a href="${link.url}" target="_blank" class="source-link" title="Click to view case ${link.caseNumber} in Salesforce">
+                                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z"/>
+                                        </svg>
+                                        Salesforce: ${link.caseNumber}
+                                    </a>
+                                    <button class="copy-button" onclick="copyToClipboard('${link.caseNumber}', this)" title="Copy case number">
+                                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            `;
+                        }
+                    }
+                }
+                // Check if it's a PDF source
+                else if (source.includes('PDF:')) {
+                    const pdfMatch = source.match(/PDF: ([^\s]+)\s*-\s*Page (\d+)/);
+                    if (pdfMatch && links && links.pdf) {
+                        const filename = pdfMatch[1];
+                        const page = pdfMatch[2];
+                        const link = links.pdf.find(l => l.filename === filename && l.page === page);
+                        if (link) {
+                            html += `
+                                <div style="display: inline-flex; align-items: center; margin: 4px 4px 4px 0;">
+                                    <a href="${link.url}" target="_blank" class="source-link" title="Click to open PDF directly">
+                                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z"/>
+                                        </svg>
+                                        ${link.displayName || link.filename} (Pg ${link.page})
+                                    </a>
+                                    <button class="copy-button" onclick="copyToClipboard('${link.displayName || link.filename}', this)" title="Copy document name">
+                                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            `;
+                        }
+                    }
+                }
+            });
+            
+            // Add helper note for PDF access only if there are PDF sources
+            if (sourcesBuffer.some(s => s.includes('PDF:'))) {
+                html += `
+                    <div style="font-size: 11px; color: #999; margin-top: 8px; font-style: italic;">
+                        ℹ️ If you need the document details page, copy the doc name and search in QMS.
+                    </div>
+                `;
+            }
+            
+            html += '</div>';
+            return html;
+        }
+
+        // Handle follow-up question click
+        window.askFollowUp = function(question) {
+            chatInput.value = question;
+            sendMessage();
+        };
+
+// Updated copyToClipboard function in your frontend
+window.copyToClipboard = function(text, button) {
+    // Remove .pdf extension if present (case-insensitive)
+    const cleanedText = text.replace(/\.pdf$/i, '');
+    
+    navigator.clipboard.writeText(cleanedText).then(() => {
+        button.classList.add('copied');
+        const originalHTML = button.innerHTML;
+        button.innerHTML = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z"/></svg>';
+        
+        setTimeout(() => {
+            button.classList.remove('copied');
+            button.innerHTML = originalHTML;
+        }, 2000);
+    }).catch(err => {
+        console.error('Failed to copy:', err);
+    });
+};
+
+        function markdownToPlainText(md) {
+            let text = md;
+
+            // Convert bold **text** to <strong>text</strong>
+            text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+            // Split into lines for processing
+            let lines = text.split('\n');
+            let processedLines = [];
+            let inList = false;
+            let listType = null;
+
+            for (let i = 0; i < lines.length; i++) {
+                let line = lines[i];
+                
+                // Check for numbered list
+                const numberedMatch = line.match(/^(\d+)\.\s+(.+)$/);
+                if (numberedMatch) {
+                    if (!inList || listType !== 'number') {
+                        if (inList) processedLines.push('</ul>');
+                        processedLines.push('<ol style="margin: 10px 0; padding-left: 25px;">');
+                        inList = true;
+                        listType = 'number';
+                    }
+                    processedLines.push(`<li style="margin: 5px 0;">${numberedMatch[2]}</li>`);
+                    continue;
+                }
+
+                // Check for bullet points
+                const bulletMatch = line.match(/^[\*\-]\s+(.+)$/);
+                if (bulletMatch) {
+                    if (!inList || listType !== 'bullet') {
+                        if (inList) processedLines.push(listType === 'number' ? '</ol>' : '</ul>');
+                        processedLines.push('<ul style="margin: 10px 0; padding-left: 25px;">');
+                        inList = true;
+                        listType = 'bullet';
+                    }
+                    processedLines.push(`<li style="margin: 5px 0;">${bulletMatch[1]}</li>`);
+                    continue;
+                }
+
+                if (inList && !numberedMatch && !bulletMatch) {
+                    processedLines.push(listType === 'number' ? '</ol>' : '</ul>');
+                    inList = false;
+                    listType = null;
+                }
+
+                if (line.trim() === '') {
+                    processedLines.push('<br>');
+                } else {
+                    processedLines.push(line);
+                }
+            }
+
+            if (inList) {
+                processedLines.push(listType === 'number' ? '</ol>' : '</ul>');
+            }
+
+            text = processedLines.join('\n');
+            text = text.replace(/(<br>\s*){3,}/g, '<br><br>');
+
+            return text.trim();
+        }
+
+        // Add typing indicator
+        function showTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message assistant';
+            typingDiv.id = 'typingIndicator';
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = '🤖';
+            
+            const typingContent = document.createElement('div');
+            typingContent.className = 'message-content typing-indicator active';
+            typingContent.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+            
+            typingDiv.appendChild(avatar);
+            typingDiv.appendChild(typingContent);
+            chatMessages.appendChild(typingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Remove typing indicator
+        function hideTypingIndicator() {
+            const typingIndicator = document.getElementById('typingIndicator');
+            if (typingIndicator) {
+                typingIndicator.remove();
+            }
+        }
+
+        // Send message to n8n webhook
+        async function sendMessage() {
+            const message = chatInput.value.trim();
+            
+            if (!message) return;
+            
+            addMessage(message, true);
+            chatInput.value = '';
+            
+            chatInput.disabled = true;
+            sendButton.disabled = true;
+            
+            showTypingIndicator();
+            
+            try {
+                const response = await fetch(webhookUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        action: 'sendMessage',
+                        chatInput: message,
+                        sessionId: getSessionId()
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                hideTypingIndicator();
+                
+                // Add assistant response with links and follow-ups
+                if (data.output || data.response || data.message) {
+                    const responseText = data.output || data.response || data.message;
+                    const links = data.links || null;
+                    const followUps = data.followUpQuestions || null;
+                    
+                    addMessage(responseText, false, links, followUps);
+                } else {
+                    addMessage('I received your message. How else can I help you?', false);
+                }
+                
+            } catch (error) {
+                console.error('Error sending message:', error);
+                hideTypingIndicator();
+                addMessage('Sorry, I encountered an error. Please try again.', false);
+            } finally {
+                chatInput.disabled = false;
+                sendButton.disabled = false;
+                chatInput.focus();
+            }
+        }
+
+        // Generate or get session ID
+        function getSessionId() {
+            let sessionId = sessionStorage.getItem('chatSessionId');
+            if (!sessionId) {
+                sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                sessionStorage.setItem('chatSessionId', sessionId);
+            }
+            return sessionId;
+        }
+
+        // Event listeners
+        sendButton.addEventListener('click', sendMessage);
+        
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        chatInput.focus();
+
+        // Add initial greeting
+        setTimeout(() => {
+            const welcomeMsg = chatMessages.querySelector('.welcome-message');
+            if (welcomeMsg) {
+                welcomeMsg.remove();
+            }
+            addMessage('Hello! 👋 I\'m your RH Peterson AI Agentic Assistant. I can help you with product information, installation guides, troubleshooting, and more. What can I help you with today?', false);
+        }, 500);
+    </script>
+</body>
+</html>

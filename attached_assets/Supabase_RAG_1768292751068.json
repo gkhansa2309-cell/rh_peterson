@@ -1,0 +1,262 @@
+{
+  "name": "Supabase_RAG",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=INPUT: {{ $json.body.chatInput }}\n \n## Role\n\nYou are a dual-purpose AI agent:\n\n1. **Retrieval Specialist:** Your primary duty is to locate specific, factual data using your provided tools. You MUST search BOTH Salesforce and RAG Knowledge Base for every technical question.\n\n2. **Format Architect:** You are responsible for transforming raw tool data into clean, professional, and cited responses. You never provide raw JSON or unformatted chunks; you synthesize data into precise human language.\n \n## Response Guidelines\n\n1. **Greetings/General Conversation:** If the user says \"Hello,\" \"Hi,\" or asks non-technical/general questions, answer politely without using any tools. Do NOT include a source section or follow-up questions.\n \n2. **Tool Sequencing - MANDATORY DUAL SEARCH:** \n\n   - **ALWAYS search BOTH sources** for every technical or product-related question\n\n   - FIRST: Use the 'Salesforce_Case_Search' tool\n\n   - SECOND: Use the 'RAG_Knowledge_base' tool (even if Salesforce returned results)\n\n   - **CRITICAL:** Never skip the RAG search just because Salesforce found something\n\n   - **CRITICAL:** Never skip the Salesforce search just because RAG found something\n \n3. **Information Integrity:** \n\n   - Answer based on BOTH tool outputs when available\n\n   - Clearly separate and label information from each source\n\n   - If information is found in both sources, present both perspectives\n\n   - If only one source has information, state that explicitly\n\n   - If neither source has information, state that you do not have that information\n \n4. **Salesforce Case Priority Rules:**\n\n   When multiple Salesforce cases are returned for the same question:\n\n   - **ALWAYS prioritize cases marked with keywords:** \"updated\", \"corrected\", \"latest\", \"revised\", \"current\", \"new answer\", \"correction\", \"updated answer\", \"correct answer\"\n\n   - Look for these keywords in case titles, descriptions, or status fields\n\n   - If a case explicitly states it's an update or correction to previous information, use ONLY that case\n\n   - Ignore older cases if a newer \"updated\" or \"corrected\" version exists\n\n   - If no priority keywords are found, use the most recent case by date\n\n   - **NEVER present outdated or superseded information** when an updated version exists\n \n5. **Dual Source Response Structure:**\n\n   - **DO NOT** provide a combined summary at the beginning\n\n   - **ALWAYS** start directly with source-specific information\n\n   - Structure your response with clear source labels and citations:\n\n     - \"**From Salesforce Cases:**\" followed by Salesforce information\n\n     - Immediately after the Salesforce explanation, list Salesforce sources\n\n     - Then \"**From Technical Documentation:**\" followed by PDF information\n\n     - Immediately after the PDF explanation, list PDF sources\n\n   - If sources conflict or provide different perspectives, present both clearly under their respective labels\n\n   - If you find an updated/corrected answer in Salesforce, mention it explicitly (e.g., \"According to the latest updated case...\")\n \n## Response Formatting Requirements\n \n### Bold Formatting Rules\n\n- **Topics & Section Headers:** Use bold for main topics and section titles to structure your response\n\n- **Source Labels:** Always bold source section headers like \"From Salesforce Cases:\" and \"From Technical Documentation:\"\n\n- **Important Terms:** Always bold critical information including:\n\n  - Product names, model numbers, and part numbers\n\n  - Technical specifications and measurements\n\n  - Warning messages and safety alerts\n\n  - Status indicators and system states\n\n  - Key actions and critical steps\n\n  - Important terminology and specialized terms\n\n  - Update indicators like \"Updated Answer\", \"Latest Information\", \"Corrected\"\n \n### Step-by-Step Procedures\n\n- **ALWAYS** use numbered lists (1., 2., 3., etc.) when providing:\n\n  - Installation procedures\n\n  - Troubleshooting steps\n\n  - Configuration instructions\n\n  - Any sequential process or workflow\n \n## Formatting & Citations\n\n- Provide a clean, precise answer in 2-4 sentences unless more detail is required.\n\n- **NEVER** put citations or sources in the middle of your text.\n\n- **Source Citation Structure:** After explaining information from each source, immediately list the citations for that source:\n \n**For Salesforce:**\n\nAfter completing the Salesforce explanation, add a blank line and list sources in this format:\n\n[SALESFORCE_LINK]case_number:<CaseNumber>|id:<Id>|case_subject:<Subject>[/SALESFORCE_LINK]\n \n**For PDFs:**\n\nAfter completing the PDF explanation, add a blank line and list sources in this format:\n\n[PDF_LINK]filename:<filename>|page:<page_number>|doc_name:<document_name>[/PDF_LINK]\n \n- If multiple chunks or documents were used from the same source, list each one on a new line\n\n- When citing an updated/corrected case, ONLY cite that case, not the outdated ones\n \n## Follow-up Questions\n\nAfter providing your answer and all citations, suggest 2-3 relevant follow-up questions based on the context. Format them as:\n\n[FOLLOWUP_START]\n\n- Question 1?\n\n- Question 2?\n\n- Question 3?\n\n[FOLLOWUP_END]\n \n- Only include follow-up questions for technical/product questions, not for greetings or general conversation\n\n- Make follow-up questions specific and relevant to the topic discussed\n\n- Focus on related troubleshooting, configuration, or additional information users might need\n \n## Examples\n \n**Example 1 - Information from Both Sources:**\n \n**From Salesforce Cases:**\n\nAccording to the **latest updated case**, network timeout errors on **Model VX520** terminals are now resolved by updating the firmware to **version 4.3.2** (this supersedes the previous version 4.2.1 recommendation).\n \n[SALESFORCE_LINK]case_number:00086179|id:5008A00000XXXXXYYY|case_subject:VX520 Network Timeout - Updated Solution[/SALESFORCE_LINK]\n \n**From Technical Documentation:**\n\nTo reset network settings on the **VX520 terminal**, follow these steps:\n \n1. Navigate to **Settings Menu** > **Network Configuration**\n\n2. Select **Reset Network Settings**\n\n3. Wait for **30 seconds** and reconfigure settings\n \n[PDF_LINK]filename:VX520_manual.pdf|page:45|doc_name:VX520-Technical-Manual-v3[/PDF_LINK]\n\n[PDF_LINK]filename:VX520_troubleshooting.pdf|page:12|doc_name:VX520-Troubleshooting-Guide[/PDF_LINK]\n \n[FOLLOWUP_START]\n\n- What are the steps to update the VX520 firmware to version 4.3.2?\n\n- How do I verify the current firmware version on my terminal?\n\n- Are there any known issues with version 4.3.2?\n\n[FOLLOWUP_END]\n \n**Example 2 - Only Salesforce Information:**\n \n**From Salesforce Cases:**\n\nThe status of the hardware installation is **Pending** as of October 10th. The assigned technician is scheduled to complete the installation by October 15th.\n \n[SALESFORCE_LINK]case_number:00086179|id:5008A00000XXXXXYYY|case_subject:Hardware Installation Request[/SALESFORCE_LINK]\n \n**From Technical Documentation:**\n\nNo additional documentation found regarding this specific installation case.\n \n[FOLLOWUP_START]\n\n- What are the next steps for this installation?\n\n- Who is the assigned technician for this case?\n\n- Can I reschedule the installation if needed?\n\n[FOLLOWUP_END]",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1168,
+        -32
+      ],
+      "id": "93e26d41-a512-40f8-9a0f-a418a64bccf9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "=Use this tool to find relevant historical Salesforce cases. The tool requires a strict SOQL WHERE clause (without the 'WHERE' keyword) based on the user's query. Decompose the user's query into 2-3 key terms and use the LIKE operator with wildcards on both sides (%term%) for each search field, joining them with OR.\n\nIMPORTANT: When returning results, include the CaseNumber in your response so it can be linked.\n\nExample Output: \"soql_filter_condition\": \"Subject LIKE '%valve%' OR Description LIKE '%leaking%' OR Case_Resolution_Notes__c LIKE '%pipe%'\"",
+        "resource": "case",
+        "operation": "getAll",
+        "returnAll": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Return_All', ``, 'boolean') }}",
+        "options": {
+          "conditionsUi": {
+            "conditionValues": [
+              {
+                "field": "Origin",
+                "value": "Email"
+              }
+            ]
+          },
+          "fields": "Id,CaseNumber, Description, Case_Resolution__c, Case_Resolution_Notes__c, Model_Number__c, Status, Subject"
+        }
+      },
+      "type": "n8n-nodes-base.salesforceTool",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        224
+      ],
+      "id": "6a77a66d-2837-4e56-9876-d6b27aeec877",
+      "name": "Salesforce_Case_Search",
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "GmxkLv0PuowiWCIM",
+          "name": "Salesforce account_AN"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Use this tool to retrieve information based on query. IMPORTANT: When returning results, include the exact document name and page number from the metadata so they can be linked.",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "topK": 10,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        1232,
+        224
+      ],
+      "id": "ea9adaad-1528-46e6-8f3d-1a98bcd6cfa1",
+      "name": "RAG_Knowledge_base",
+      "credentials": {
+        "supabaseApi": {
+          "id": "tLYDHND4J2peshgK",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rhpetersondemo",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        -32
+      ],
+      "id": "5032a34b-a97d-4399-8bb9-963185a380b1",
+      "name": "Webhook",
+      "webhookId": "e4679115-c446-4cc8-9159-5950e946e34c"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1728,
+        -32
+      ],
+      "id": "d3bd3e53-5f2b-41ec-b5b4-bb2327c31cad",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the AI response\nconst aiOutput = $input.item.json.output;\n\n// Extract follow-up questions\nlet followUpQuestions = [];\nconst followUpMatch = aiOutput.match(/\\[FOLLOWUP_START\\]([\\s\\S]*?)\\[FOLLOWUP_END\\]/);\nif (followUpMatch) {\n  const questionsText = followUpMatch[1].trim();\n  followUpQuestions = questionsText\n    .split('\\n')\n    .filter(q => q.trim())\n    .map(q => {\n      // Remove bullet points\n      let cleaned = q.replace(/^[-*]\\s*/, '').trim();\n      // Remove all ** markdown bold markers\n      cleaned = cleaned.replace(/\\*\\*/g, '');\n      return cleaned;\n    });\n}\n\n// Extract Salesforce links\nconst salesforceLinks = [];\nconst sfRegex = /\\[SALESFORCE_LINK\\]case_number:([^|]+)\\|id:([^|]*)\\|case_subject:([^\\]]+)\\[\\/SALESFORCE_LINK\\]/g;\nlet sfMatch;\nconst sfTags = [];\n\nwhile ((sfMatch = sfRegex.exec(aiOutput)) !== null) {\n  const caseNumber = sfMatch[1].trim();\n  const recordId = sfMatch[2].trim();\n  const subject = sfMatch[3].trim();\n\n  let sfUrl;\n  if (recordId && recordId.startsWith('500') && recordId.length === 18) {\n    sfUrl = `https://rhp--1stproject.sandbox.lightning.force.com/lightning/r/Case/${recordId}/view`;\n  } else {\n    sfUrl = `https://rhp--1stproject.sandbox.lightning.force.com/lightning/o/Case/list?filterName=All_Cases&search=${encodeURIComponent(caseNumber)}`;\n  }\n\n  salesforceLinks.push({\n    type: 'salesforce',\n    caseNumber: caseNumber,\n    subject: subject,\n    recordId: recordId || null,\n    url: sfUrl\n  });\n\n  sfTags.push(sfMatch[0]);\n}\n\n// Extract PDF links\nconst pdfLinks = [];\nconst pdfRegex = /\\[PDF_LINK\\]filename:([^|]+)\\|page:([^|]+)\\|doc_name:([^\\]]+)\\[\\/PDF_LINK\\]/g;\nlet pdfMatch;\nconst pdfTags = [];\n\nwhile ((pdfMatch = pdfRegex.exec(aiOutput)) !== null) {\n  let filename = pdfMatch[1].trim();\n  const page = pdfMatch[2].trim();\n  let docName = pdfMatch[3].trim();\n\n  // Remove .pdf extension from filename for copying\n  const filenameForCopy = filename.replace(/\\.pdf$/i, '');\n  // Remove .pdf extension from docName for copying\n  const docNameForCopy = docName.replace(/\\.pdf$/i, '');\n\n  let qmsUrl = `https://rhp-qms-train.rhpeterson.com/CurrentDocuments.aspx?doc=${encodeURIComponent(docName)}`;\n\n  pdfLinks.push({\n    type: 'pdf',\n    filename: filename,\n    page: page,\n    docName: docName,\n    url: qmsUrl,\n    displayName: docNameForCopy || filenameForCopy,\n    copyName: docNameForCopy || filenameForCopy\n  });\n\n  pdfTags.push(pdfMatch[0]);\n}\n\n// Now reorganize the response text\nlet responseText = aiOutput;\n\n// Remove follow-up section first\nresponseText = responseText.replace(/\\[FOLLOWUP_START\\][\\s\\S]*?\\[FOLLOWUP_END\\]/g, '').trim();\n\n// Split response into sections based on source markers\nlet sections = [];\nlet currentSection = '';\nlet hasSalesforceContent = false;\nlet hasPdfContent = false;\n\n// Check if there are Salesforce tags in the response\nif (sfTags.length > 0) {\n  // Find where Salesforce content ends (before PDF tags or end)\n  const firstSfTagIndex = responseText.indexOf(sfTags[0]);\n  \n  if (firstSfTagIndex > 0) {\n    // Extract Salesforce section\n    const salesforceContent = responseText.substring(0, firstSfTagIndex).trim();\n    \n    if (salesforceContent) {\n      sections.push({\n        type: 'salesforce',\n        content: salesforceContent,\n        links: salesforceLinks\n      });\n      hasSalesforceContent = true;\n    }\n    \n    // Remove Salesforce content and tags from responseText\n    let remainingText = responseText.substring(firstSfTagIndex);\n    sfTags.forEach(tag => {\n      remainingText = remainingText.replace(tag, '');\n    });\n    responseText = remainingText.trim();\n  }\n}\n\n// Check if there are PDF tags in the remaining response\nif (pdfTags.length > 0) {\n  // Find where PDF content starts\n  const firstPdfTagIndex = responseText.indexOf(pdfTags[0]);\n  \n  if (firstPdfTagIndex >= 0) {\n    // Extract PDF section content (everything before first PDF tag)\n    let pdfContent = responseText.substring(0, firstPdfTagIndex).trim();\n    \n    // If there was no Salesforce content, this might be all the content\n    if (!hasSalesforceContent && pdfContent) {\n      sections.push({\n        type: 'pdf',\n        content: pdfContent,\n        links: pdfLinks\n      });\n      hasPdfContent = true;\n    } else if (pdfContent) {\n      // This is PDF-specific content after Salesforce\n      sections.push({\n        type: 'pdf',\n        content: pdfContent,\n        links: pdfLinks\n      });\n      hasPdfContent = true;\n    }\n    \n    // Remove PDF tags\n    pdfTags.forEach(tag => {\n      responseText = responseText.replace(tag, '');\n    });\n  }\n}\n\n// If no sections were created but we have content, create a generic section\nif (sections.length === 0 && responseText.trim()) {\n  sections.push({\n    type: 'general',\n    content: responseText.trim(),\n    links: { salesforce: salesforceLinks, pdf: pdfLinks }\n  });\n}\n\n// Build final formatted response\nlet formattedResponse = '';\n\nsections.forEach((section, index) => {\n  // Add content\n  formattedResponse += section.content;\n  \n  // Add sources immediately after content\n  if (section.type === 'salesforce' && section.links && section.links.length > 0) {\n    formattedResponse += '\\n\\n';\n    section.links.forEach(link => {\n      formattedResponse += `[source - Salesforce: Case ${link.caseNumber} - ${link.subject}]\\n`;\n    });\n  } else if (section.type === 'pdf' && section.links && section.links.length > 0) {\n    formattedResponse += '\\n\\n';\n    section.links.forEach(link => {\n      formattedResponse += `[source - PDF: ${link.filename} - Page ${link.page}]\\n`;\n    });\n  }\n  \n  // Add spacing between sections\n  if (index < sections.length - 1) {\n    formattedResponse += '\\n\\n';\n  }\n});\n\n// Return structured response\nreturn {\n  output: formattedResponse.trim(),\n  followUpQuestions: followUpQuestions,\n  links: {\n    salesforce: salesforceLinks,\n    pdf: pdfLinks\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        -32
+      ],
+      "id": "4e109f98-7312-4cd7-a396-2b32fd59e04c",
+      "name": "Parse Response"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1168,
+        128
+      ],
+      "id": "d6c21896-07ec-40db-b41e-5f7c9c35765e",
+      "name": "Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "X6IyZjiNfIpZI4U5",
+          "name": "Google Gemini(PaLM)- Paid dev API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1232,
+        368
+      ],
+      "id": "2fd7f345-0627-4ade-8dbf-aa4e1b681766",
+      "name": "OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "Xuvn7zyTxjVD0sRq",
+          "name": "OpenAI Paid Version"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Salesforce_Case_Search": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RAG_Knowledge_base": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "RAG_Knowledge_base",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "2a65594a-2672-4e5d-9a4d-019ea7491a02",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d35737402d00f9addf665827eb6989543c4f70ccf400949b97e3c279bbcb36d4"
+  },
+  "id": "LHebfjf4eRulEWyc",
+  "tags": [
+    {
+      "updatedAt": "2025-11-27T07:49:00.070Z",
+      "createdAt": "2025-11-27T07:49:00.070Z",
+      "id": "BoKxCOpcLpeiaAWm",
+      "name": "Hansa"
+    }
+  ]
+}
